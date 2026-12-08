@@ -113,8 +113,30 @@ jobs:
           path: x86_64-windows-gnu.dll
           retention-days: 1
 
+  windows-arm64:
+    runs-on: windows-11-arm
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: CLANGARM64
+          install: mingw-w64-clang-aarch64-clang make
+      - name: Build and test
+        shell: msys2 {0}
+        run: make CC=clang SOEXT=.dll test
+        working-directory: ${{ env.LMDB }}
+      - name: Prepare artifact
+        run: cp ${{ env.LMDB }}/liblmdb.dll aarch64-windows-gnu.dll
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aarch64-windows-gnu.dll
+          path: aarch64-windows-gnu.dll
+          retention-days: 1
+
   package:
-    needs: [linux, linux-arm64-musl, macos, windows]
+    needs: [linux, linux-arm64-musl, macos, windows, windows-arm64]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -122,7 +144,15 @@ jobs:
         with:
           path: target/classes/org/lmdbjava/native
           merge-multiple: true
-      - run: ls -la target/classes/org/lmdbjava/native
+      - name: Verify all platforms present
+        working-directory: target/classes/org/lmdbjava/native
+        run: |
+          ls -la
+          for f in x86_64-linux-gnu.so aarch64-linux-gnu.so x86_64-linux-musl.so aarch64-linux-musl.so \
+                   x86_64-macos-none.so aarch64-macos-none.so x86_64-windows-gnu.dll aarch64-windows-gnu.dll; do
+            test -s "$f" || { echo "Missing $f"; exit 1; }
+          done
+          test "$(ls | wc -l)" -eq 8 || { echo "Unexpected files present"; exit 1; }
       - uses: actions/setup-java@v4
         with:
           distribution: zulu
