@@ -183,7 +183,7 @@
                       <formats>
                         <format>tar.gz</format>
                       </formats>
-                      <includeBaseDirectory>false</includeBaseDirectory>
+                      <baseDirectory>lmdbjava-native-${project.version}-tools</baseDirectory>
                       <fileSets>
                         <fileSet>
                           <directory>${project.build.directory}/tools</directory>

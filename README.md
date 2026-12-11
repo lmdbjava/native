@@ -47,7 +47,7 @@ Then extract it and run the tool for your platform:
 
 ```bash
 tar xzf native-$VERSION-tools.tar.gz
-x86_64-linux-gnu/mdb_stat -V
+lmdbjava-native-$VERSION-tools/x86_64-linux-gnu/mdb_stat -V
 ```
 
 ### Updating LMDB
