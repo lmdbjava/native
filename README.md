@@ -8,6 +8,48 @@ Compiled LMDB native libraries for Linux (glibc/musl), macOS and Windows on x86_
 
 **If you are using LMDB from Java, use the [LmdbJava](https://github.com/lmdbjava/lmdbjava) project instead.** This artifact is a dependency of LmdbJava.
 
+### Command line tools
+
+Each release also publishes LMDB's own command line tools for every platform, in a `tools` archive:
+
+* `mdb_stat` shows statistics for an environment and its databases, including page usage and readers
+* `mdb_copy` copies an environment, which is safe while it is in use, and with `-c` compacts the copy
+* `mdb_dump` exports databases to a portable text format
+* `mdb_load` imports databases from that format
+
+First set `VERSION` to the release wanted, as listed on [Maven Central](https://central.sonatype.com/artifact/org.lmdbjava/native/versions). Migrating data between LMDB versions needs `mdb_dump` from the old release and `mdb_load` from the new one.
+
+```bash
+VERSION=w.x.y-z
+```
+
+Or use the latest release:
+
+```bash
+VERSION=$(curl -fs https://repo1.maven.org/maven2/org/lmdbjava/native/maven-metadata.xml \
+  | sed -n 's:.*<release>\(.*\)</release>.*:\1:p')
+echo $VERSION
+```
+
+Then download that release's `tools` archive with Maven:
+
+```bash
+mvn dependency:copy -Dartifact=org.lmdbjava:native:$VERSION:tar.gz:tools -DoutputDirectory=.
+```
+
+Or without Maven:
+
+```bash
+curl -fLO https://repo1.maven.org/maven2/org/lmdbjava/native/$VERSION/native-$VERSION-tools.tar.gz
+```
+
+Then extract it and run the tool for your platform:
+
+```bash
+tar xzf native-$VERSION-tools.tar.gz
+x86_64-linux-gnu/mdb_stat -V
+```
+
 ### Updating LMDB
 
 ```bash

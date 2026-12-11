@@ -44,6 +44,21 @@ jobs:
           name: ${{ matrix.artifact }}
           path: ${{ matrix.artifact }}
           retention-days: 1
+      - name: Prepare tools
+        run: |
+          p="${ARTIFACT%.*}"
+          mkdir -p "tools/$p"
+          for t in mdb_stat mdb_copy mdb_dump mdb_load; do
+            cp "$LMDB/$t" "tools/$p/"
+            "tools/$p/$t" -V
+          done
+        env:
+          ARTIFACT: ${{ matrix.artifact }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}-tools
+          path: tools
+          retention-days: 1
 
   # ARM64 Alpine (alpine:3.21) requires QEMU because GitHub's JS actions don't run in Alpine on ARM64.
   # Tests are skipped because LMDB's MDB_FIXEDMAP doesn't work under QEMU emulation.
@@ -66,6 +81,20 @@ jobs:
         with:
           name: aarch64-linux-musl.so
           path: aarch64-linux-musl.so
+          retention-days: 1
+      - name: Prepare tools
+        run: |
+          mkdir -p tools/aarch64-linux-musl
+          for t in mdb_stat mdb_copy mdb_dump mdb_load; do
+            cp "$LMDB/$t" tools/aarch64-linux-musl/
+          done
+          docker run --rm -v $PWD:/work -w /work --platform linux/arm64 alpine:3.21 sh -c '
+            for t in mdb_stat mdb_copy mdb_dump mdb_load; do tools/aarch64-linux-musl/$t -V; done
+          '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aarch64-linux-musl.so-tools
+          path: tools
           retention-days: 1
 
   macos:
@@ -90,6 +119,21 @@ jobs:
           name: ${{ matrix.artifact }}
           path: ${{ matrix.artifact }}
           retention-days: 1
+      - name: Prepare tools
+        run: |
+          p="${ARTIFACT%.*}"
+          mkdir -p "tools/$p"
+          for t in mdb_stat mdb_copy mdb_dump mdb_load; do
+            cp "$LMDB/$t" "tools/$p/"
+            "tools/$p/$t" -V
+          done
+        env:
+          ARTIFACT: ${{ matrix.artifact }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}-tools
+          path: tools
+          retention-days: 1
 
   windows:
     runs-on: windows-latest
@@ -111,6 +155,22 @@ jobs:
         with:
           name: x86_64-windows-gnu.dll
           path: x86_64-windows-gnu.dll
+          retention-days: 1
+      - name: Prepare tools
+        shell: msys2 {0}
+        run: |
+          p="${ARTIFACT%.*}"
+          mkdir -p "tools/$p"
+          for t in mdb_stat mdb_copy mdb_dump mdb_load; do
+            cp "$LMDB/$t.exe" "tools/$p/"
+            "tools/$p/$t.exe" -V
+          done
+        env:
+          ARTIFACT: ${{ matrix.artifact }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}-tools
+          path: tools
           retention-days: 1
 
   windows-arm64:
@@ -134,6 +194,22 @@ jobs:
           name: aarch64-windows-gnu.dll
           path: aarch64-windows-gnu.dll
           retention-days: 1
+      - name: Prepare tools
+        shell: msys2 {0}
+        run: |
+          p="${ARTIFACT%.*}"
+          mkdir -p "tools/$p"
+          for t in mdb_stat mdb_copy mdb_dump mdb_load; do
+            cp "$LMDB/$t.exe" "tools/$p/"
+            "tools/$p/$t.exe" -V
+          done
+        env:
+          ARTIFACT: ${{ matrix.artifact }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}-tools
+          path: tools
+          retention-days: 1
 
   package:
     needs: [linux, linux-arm64-musl, macos, windows, windows-arm64]
@@ -142,7 +218,18 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
+          pattern: '*.so'
           path: target/classes/org/lmdbjava/native
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '*.dll'
+          path: target/classes/org/lmdbjava/native
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '*-tools'
+          path: target/tools
           merge-multiple: true
       - name: Verify all platforms present
         working-directory: target/classes/org/lmdbjava/native
@@ -153,6 +240,17 @@ jobs:
             test -s "$f" || { echo "Missing $f"; exit 1; }
           done
           test "$(ls | wc -l)" -eq 8 || { echo "Unexpected files present"; exit 1; }
+      - name: Verify all tools present
+        working-directory: target/tools
+        run: |
+          for p in x86_64-linux-gnu aarch64-linux-gnu x86_64-linux-musl aarch64-linux-musl \
+                   x86_64-macos-none aarch64-macos-none x86_64-windows-gnu aarch64-windows-gnu; do
+            case "$p" in *windows*) x=.exe;; *) x=;; esac
+            for t in mdb_stat mdb_copy mdb_dump mdb_load; do
+              test -s "$p/$t$x" || { echo "Missing $p/$t$x"; exit 1; }
+            done
+          done
+          test "$(find . -type f | wc -l)" -eq 32 || { echo "Unexpected files present"; exit 1; }
       - uses: actions/setup-java@v4
         with:
           distribution: zulu
