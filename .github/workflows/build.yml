@@ -166,10 +166,10 @@ jobs:
             "tools/$p/$t.exe" -V
           done
         env:
-          ARTIFACT: ${{ matrix.artifact }}
+          ARTIFACT: x86_64-windows-gnu.dll
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.artifact }}-tools
+          name: x86_64-windows-gnu.dll-tools
           path: tools
           retention-days: 1
 
@@ -204,10 +204,10 @@ jobs:
             "tools/$p/$t.exe" -V
           done
         env:
-          ARTIFACT: ${{ matrix.artifact }}
+          ARTIFACT: aarch64-windows-gnu.dll
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.artifact }}-tools
+          name: aarch64-windows-gnu.dll-tools
           path: tools
           retention-days: 1
 
