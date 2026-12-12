@@ -110,7 +110,7 @@ jobs:
         with:
           submodules: true
       - name: Build and test
-        run: make test
+        run: make VERSION_OPT= test
         working-directory: ${{ env.LMDB }}
       - name: Prepare artifact
         run: cp ${{ env.LMDB }}/liblmdb.so ${{ matrix.artifact }}
@@ -147,7 +147,7 @@ jobs:
           install: mingw-w64-x86_64-gcc make
       - name: Build and test
         shell: msys2 {0}
-        run: make SOEXT=.dll test
+        run: make SOEXT=.dll LDL= VERSION_OPT= test
         working-directory: ${{ env.LMDB }}
       - name: Prepare artifact
         run: cp ${{ env.LMDB }}/liblmdb.dll x86_64-windows-gnu.dll
@@ -185,7 +185,7 @@ jobs:
           install: mingw-w64-clang-aarch64-clang make
       - name: Build and test
         shell: msys2 {0}
-        run: make CC=clang SOEXT=.dll test
+        run: make CC=clang SOEXT=.dll LDL= VERSION_OPT= test
         working-directory: ${{ env.LMDB }}
       - name: Prepare artifact
         run: cp ${{ env.LMDB }}/liblmdb.dll aarch64-windows-gnu.dll

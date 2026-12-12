@@ -55,7 +55,7 @@ lmdbjava-native-$VERSION-tools/x86_64-linux-gnu/mdb_stat -V
 ```bash
 cd lmdb
 git fetch --tags
-git checkout LMDB_0.9.XX
+git checkout LMDB_X.Y.Z
 cd ..
 git add lmdb
 ```
